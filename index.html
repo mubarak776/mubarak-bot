@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Rain - Official</title>
+    
+    <script src='//libtl.com/sdk.js' data-zone='10981207' data-sdk='show_10981207'></script>
+
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-database-compat.js"></script>
+    
+    <style>
+        :root { --bkash: #e2136e; --bg: #f8f9fa; --card: #ffffff; --yt: #ff0000; --tg: #0088cc; }
+        body { background: var(--bg); font-family: 'Segoe UI', Arial, sans-serif; margin: 0; padding-bottom: 80px; -webkit-user-select: none; }
+        .header { background: linear-gradient(135deg, #e2136e, #a50d50); padding: 30px 20px; color: white; text-align: center; border-radius: 0 0 35px 35px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .balance-box { font-size: 38px; font-weight: bold; margin: 5px 0; }
+        .section-title { font-size: 17px; font-weight: bold; color: #333; margin: 20px 15px 5px; border-left: 4px solid var(--bkash); padding-left: 10px; }
+        .card { background: var(--card); border-radius: 20px; padding: 20px; margin: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); text-align: center; border: 1px solid #eee; }
+        .btn { width: 100%; padding: 15px; border-radius: 12px; border: none; background: var(--bkash); color: white; font-weight: bold; cursor: pointer; font-size: 16px; margin-bottom: 8px; transition: 0.3s; display: flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; }
+        .btn:disabled { background: #ccc; cursor: not-allowed; }
+        .btn-yt { background: var(--yt); }
+        .btn-tg { background: var(--tg); }
+        .btn-check { background: #333; font-size: 12px; padding: 8px; display: none; }
+        nav { position: fixed; bottom: 0; width: 100%; background: white; display: flex; justify-content: space-around; padding: 12px 0; border-top: 1px solid #eee; z-index: 100; }
+        nav div { color: #999; font-size: 11px; text-align: center; flex: 1; transition: 0.3s; cursor: pointer; }
+        .active-nav { color: var(--bkash) !important; font-weight: bold; }
+        .page { display: none; } 
+        .active { display: block; }
+        .history-item { display: flex; justify-content: space-between; padding: 10px; border-bottom: 1px solid #eee; font-size: 13px; text-align: left; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <p style="margin:0; font-size: 14px; opacity: 0.8;">বর্তমান ব্যালেন্স</p>
+        <div class="balance-box" id="bal">৳ 0.00</div>
+        <div style="font-size: 13px; opacity: 0.9;"><i class="fas fa-id-badge"></i> আইডি: <b id="uCode">...</b></div>
+    </div>
+
+    <section id="task-page" class="page active">
+        <div class="section-title">সাবস্ক্রাইব টাস্ক (৳২০ করে)</div>
+        <div class="card">
+            <div id="yt-area">
+                <button class="btn btn-yt" onclick="openLink('youtube', 'https://www.youtube.com/@Online_Free_Income_95')">
+                    <i class="fab fa-youtube"></i> ইউটিউব সাবস্ক্রাইব করুন
+                </button>
+                <button id="ytCheck" class="btn btn-check" onclick="verifyTask('youtube', 20)">সাবস্ক্রাইব করেছি (ভেরিফাই)</button>
+            </div>
+            <div id="tg-area">
+                <button class="btn btn-tg" onclick="openLink('telegram', 'https://t.me/Online_Free_Income_95')">
+                    <i class="fab fa-telegram-plane"></i> টেলিগ্রাম জয়েন করুন
+                </button>
+                <button id="tgCheck" class="btn btn-check" onclick="verifyTask('telegram', 20)">জয়েন করেছি (ভেরিফাই)</button>
+            </div>
+        </div>
+
+        <div class="section-title">আর্নিং মেনু</div>
+        <div class="card">
+            <h4>🎥 ভিডিও অ্যাড দেখে আয়</h4>
+            <button class="btn" onclick="watchAd()">
+                <i class="fas fa-play-circle"></i> অ্যাড দেখুন (৳৫)
+            </button>
+        </div>
+
+        <div class="card">
+            <h4>🎁 ডেইলি বোনাস</h4>
+            <button class="btn" id="bonusBtn" onclick="claimDaily()">
+                <i class="fas fa-gift"></i> বোনাস নিন (৳২০)
+            </button>
+        </div>
+    </section>
+
+    <section id="withdraw-page" class="page">
+        <div class="section-title">টাকা উত্তোলন</div>
+        <div class="card">
+            <input type="number" id="wAmt" placeholder="পরিমাণ (৳৫০০০+)" style="width:90%; padding:14px; margin-bottom:10px; border-radius:10px; border:1px solid #ddd; outline: none;">
+            <input type="text" id="wNum" placeholder="বিকাশ নম্বর" style="width:90%; padding:14px; border-radius:10px; border:1px solid #ddd; outline: none;">
+            <button class="btn" style="margin-top:15px;" onclick="requestWithdraw()">
+                <i class="fas fa-paper-plane"></i> রিকোয়েস্ট পাঠান
+            </button>
+        </div>
+        <div class="section-title">পেমেন্ট হিস্ট্রি</div>
+        <div class="card" id="history-list">
+            <p style="font-size: 12px; color: #999;">আপনার কোনো রেকর্ড নেই</p>
+        </div>
+    </section>
+
+    <section id="help-page" class="page">
+        <div class="section-title">হেল্প সেন্টার</div>
+        <div class="card">
+            <i class="fas fa-headset" style="font-size: 50px; color: var(--bkash); margin-bottom: 15px;"></i>
+            <h3>আপনার কোনো সমস্যা আছে?</h3>
+            <p style="color: #666; font-size: 14px;">পেমেন্ট বা কাজ সংক্রান্ত সমস্যার জন্য সরাসরি এডমিনকে মেসেজ দিন।</p>
+            <button class="btn btn-tg" onclick="window.open('https://t.me/Online_Free_Income_09', '_blank')">
+                <i class="fab fa-telegram-plane"></i> এডমিন সাপোর্ট (Contact Admin)
+            </button>
+        </div>
+    </section>
+
+    <nav>
+        <div onclick="pg('task-page', this)" class="active-nav"><i class="fas fa-tasks"></i><br>টাস্ক</div>
+        <div onclick="pg('withdraw-page', this)"><i class="fas fa-wallet"></i><br>উত্তোলন</div>
+        <div onclick="pg('help-page', this)"><i class="fas fa-question-circle"></i><br>হেল্প</div>
+    </nav>
+
+<script>
+    const firebaseConfig = { databaseURL: "https://earning-bot-1be22-default-rtdb.firebaseio.com/" };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    const tg = window.Telegram.WebApp;
+    tg.expand();
+
+    const user = tg.initDataUnsafe.user || { id: "8598824562", first_name: "Admin" };
+    const userRef = db.ref('users/' + user.id);
+
+    // অটো অ্যাকাউন্ট সেটআপ
+    userRef.once('value', s => {
+        if (!s.exists()) {
+            userRef.set({ id: user.id, name: user.first_name, balance: 0, yt_done: false, tg_done: false, last_bonus: "" });
+        }
+    });
+
+    userRef.on('value', s => {
+        const d = s.val();
+        if (d) {
+            document.getElementById('bal').innerText = "৳ " + (d.balance || 0).toFixed(2);
+            document.getElementById('uCode').innerText = user.id;
+
+            if (d.yt_done) document.getElementById('yt-area').innerHTML = '<p style="color:green; font-weight:bold;">✅ ইউটিউব টাস্ক কমপ্লিট!</p>';
+            if (d.tg_done) document.getElementById('tg-area').innerHTML = '<p style="color:green; font-weight:bold;">✅ টেলিগ্রাম টাস্ক কমপ্লিট!</p>';
+            
+            const today = new Date().toLocaleDateString();
+            if (d.last_bonus === today) {
+                document.getElementById('bonusBtn').disabled = true;
+                document.getElementById('bonusBtn').innerHTML = '<i class="fas fa-lock"></i> বোনাস নেওয়া হয়েছে';
+            }
+
+            // হিস্ট্রি লোড করা
+            if(d.history) {
+                let hHtml = "";
+                Object.values(d.history).reverse().forEach(h => {
+                    hHtml += `<div class="history-item">
+                        <div><b>৳${h.amount}</b><br><small>${h.date}</small></div>
+                        <div style="color:${h.status === 'pending' ? 'orange' : 'green'}">${h.status.toUpperCase()}</div>
+                    </div>`;
+                });
+                document.getElementById('history-list').innerHTML = hHtml;
+            }
+        }
+    });
+
+    function openLink(type, link) {
+        window.open(link, '_blank');
+        if (type === 'youtube') document.getElementById('ytCheck').style.display = 'block';
+        if (type === 'telegram') document.getElementById('tgCheck').style.display = 'block';
+    }
+
+    function verifyTask(type, reward) {
+        const btn = type === 'youtube' ? document.getElementById('ytCheck') : document.getElementById('tgCheck');
+        btn.innerText = "ভেরিফাই করা হচ্ছে...";
+        btn.disabled = true;
+
+        setTimeout(() => {
+            let update = {};
+            if (type === 'youtube') update.yt_done = true;
+            if (type === 'telegram') update.tg_done = true;
+            userRef.update(update);
+            userRef.child('balance').set(firebase.database.ServerValue.increment(reward));
+            tg.showAlert(`টাস্ক সফল! আপনি ${reward} টাকা পেয়েছেন।`);
+        }, 3500); 
+    }
+
+    function watchAd() {
+        if (typeof show_10981207 === 'function') {
+            show_10981207().then(() => {
+                userRef.child('balance').set(firebase.database.ServerValue.increment(5));
+                tg.showAlert("৫ টাকা যোগ হয়েছে!");
+            });
+        } else {
+            tg.showAlert("অ্যাড লোড হচ্ছে...");
+        }
+    }
+
+    function claimDaily() {
+        const today = new Date().toLocaleDateString();
+        userRef.update({ balance: firebase.database.ServerValue.increment(20), last_bonus: today });
+        tg.showAlert("২০ টাকা বোনাস পেয়েছেন!");
+    }
+
+    function requestWithdraw() {
+        const amt = parseFloat(document.getElementById('wAmt').value);
+        const num = document.getElementById('wNum').value;
+        if (isNaN(amt) || amt < 5000) return tg.showAlert("সর্বনিম্ন ৫০০০ টাকা লাগবে!");
+        if (!num) return tg.showAlert("বিকাশ নম্বর দিন!");
+        
+        userRef.once('value', s => {
+            const d = s.val();
+            if (d.balance < amt) return tg.showAlert("ব্যালেন্স নেই!");
+            
+            userRef.child('balance').set(d.balance - amt);
+            const key = userRef.child('history').push().key;
+            const withdrawData = { amount: amt, number: num, status: "pending", date: new Date().toLocaleString() };
+            userRef.child('history/' + key).set(withdrawData);
+            
+            // এডমিনকে মেসেজ পাঠানো
+            const msg = `💰 নতুন পেমেন্ট রিকোয়েস্ট\n\n👤 ইউজার: ${user.first_name}\n🆔 আইডি: ${user.id}\n💵 পরিমাণ: ৳${amt}\n📱 বিকাশ: ${num}\n\nএপ্রুভ করতে: /approve_${user.id}_${key}`;
+            fetch(`https://api.telegram.org/bot8790752659:AAFW56dhcqMjoPgXQTiBKuPyHnjsjot33_E/sendMessage?chat_id=8598824562&text=${encodeURIComponent(msg)}`);
+            
+            tg.showAlert("রিকোয়েস্ট পাঠানো হয়েছে!");
+        });
+    }
+
+    function pg(p, el) {
+        document.querySelectorAll('.page').forEach(x => x.classList.remove('active'));
+        document.getElementById(p).classList.add('active');
+        document.querySelectorAll('nav div').forEach(d => d.classList.remove('active-nav'));
+        el.classList.add('active-nav');
+    }
+</script>
+</body>
+      </html>
+  
